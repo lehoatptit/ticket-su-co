@@ -156,49 +156,109 @@ sudo firewall-cmd --permanent --add-service=http --add-service=https && sudo fir
 
 ---
 
-## Bật HTTPS cho ticket.sunivy.com (SSL miễn phí, không cảnh báo đỏ trong mạng LAN)
+## Bật HTTPS cho ticket.sunivy.com (DNS nội bộ, không cảnh báo đỏ)
 
-Dùng chứng chỉ **Let's Encrypt** (miễn phí, mọi trình duyệt tin cậy sẵn) xin bằng **xác thực DNS**: Let's Encrypt chỉ kiểm tra một bản ghi TXT trên DNS của `sunivy.com`, **không cần** mở máy chủ ra Internet. Chứng chỉ có hạn 90 ngày và được tự gia hạn.
+`ticket.sunivy.com` chỉ có trên **DNS nội bộ** của công ty, nên dùng **CA nội bộ**: máy chủ tự tạo một chứng chỉ gốc (root CA) "SunIvy Internal Root CA", dùng nó ký chứng chỉ cho web. Mỗi máy trạm cài chứng chỉ gốc này **một lần** (đẩy tự động bằng GPO hoặc cài tay) là trình duyệt hiện ổ khoá, không cảnh báo. Không cần Internet, miễn phí.
 
-> Không dùng chứng chỉ tự ký (self-signed): trình duyệt luôn cảnh báo đỏ, trừ khi cài tay vào từng máy.
+### Bước S1. Bản ghi DNS nội bộ
 
-### Bước S1. Cho các máy trong LAN tìm thấy ticket.sunivy.com
+Trên DNS nội bộ (VD Windows Server DNS: *DNS Manager → Forward Lookup Zones → sunivy.com → New Host (A)*): tên `ticket`, IP = IP LAN của máy chủ (VD `192.168.1.50`).
+Kiểm tra từ máy trạm: `nslookup ticket.sunivy.com` phải ra IP máy chủ.
 
-Chọn **một** trong hai cách:
+> Nếu chưa có zone `sunivy.com` trên DNS nội bộ thì tạo zone đó (hoặc chỉ tạo zone `ticket.sunivy.com`, để bản ghi A trống tên, nếu không muốn ảnh hưởng các tên khác của sunivy.com).
 
-- **Có DNS nội bộ** (Windows AD DNS, router, Pi-hole…): tạo bản ghi `A`: `ticket.sunivy.com → <IP LAN của máy chủ>` (VD `192.168.1.50`).
-- **Không có DNS nội bộ**: trên trang quản lý DNS của `sunivy.com` (nơi mua tên miền / Cloudflare…), tạo bản ghi `A`: tên `ticket`, giá trị `<IP LAN của máy chủ>`. Máy nào trong LAN cũng phân giải được ngay, người ngoài có biết IP nội bộ cũng không truy cập được. (Nếu dùng Cloudflare: để *DNS only*, đám mây màu xám.)
-
-Kiểm tra từ một máy tính trong LAN: `nslookup ticket.sunivy.com` phải ra IP máy chủ.
-
-> Một số router có chức năng chặn tên miền public trỏ về IP nội bộ (DNS rebinding protection). Nếu `nslookup` không ra IP, thêm ngoại lệ `sunivy.com` trên router hoặc dùng cách DNS nội bộ.
-
-### Bước S2. Xin chứng chỉ và bật HTTPS (1 lệnh)
-
-**Nếu DNS của sunivy.com ở Cloudflare (tự gia hạn hoàn toàn):** tạo API token tại https://dash.cloudflare.com/profile/api-tokens → *Create Token* → mẫu **Edit zone DNS** → *Zone Resources*: `sunivy.com`. Lấy *Zone ID* ở trang Overview của sunivy.com. Rồi chạy:
+### Bước S2. Tạo CA nội bộ + chứng chỉ + bật HTTPS (1 lệnh, trên máy chủ)
 
 ```bash
-sudo DOMAIN=ticket.sunivy.com DNS_API=dns_cf CF_Token='token_vua_tao' CF_Zone_ID='zone_id' \
-     bash /app/ticketsystem/deploy/ssl.sh
+cd /app/ticketsystem && sudo git pull
+sudo DOMAIN=ticket.sunivy.com bash /app/ticketsystem/deploy/ssl-internal-ca.sh
 ```
 
-**Nhà cung cấp DNS khác** có API (GoDaddy, AWS Route53, DigitalOcean, Azure, Google Cloud…): đổi `DNS_API` và biến tương ứng theo bảng https://github.com/acmesh-official/acme.sh/wiki/dnsapi. Ví dụ GoDaddy: `DNS_API=dns_gd GD_Key=... GD_Secret=...`.
+Tuỳ chọn: `SERVER_IP=192.168.1.50` (IP đưa vào chứng chỉ, mặc định tự lấy IP đầu tiên), `EXTRA_NAMES="ticket"` (thêm tên ngắn).
 
-**Nhà cung cấp không có API** (nhiều nhà đăng ký tên miền Việt Nam như Mắt Bão, PA, iNET…): dùng chế độ thủ công.
+Script tự làm:
+- Tạo CA gốc ở `/etc/ticketsystem/ca/` (hạn 10 năm; chạy lại sẽ **dùng lại**, không tạo mới).
+- Cấp chứng chỉ máy chủ có SAN `ticket.sunivy.com` + IP (hạn 825 ngày, mức tối đa macOS/iPhone chấp nhận).
+- Cấu hình nginx HTTPS, http tự chuyển sang https, mở tường lửa 443, bật `COOKIE_SECURE=1`.
+- Công khai chứng chỉ gốc tại **http://ticket.sunivy.com/sunivy-root-ca.crt** để máy trạm tải.
+- In ra **vân tay SHA-256** của CA gốc, dùng để đối chiếu khi cài.
+
+> ⚠️ **Bảo vệ `/etc/ticketsystem/ca/root-ca.key`**: ai có file này có thể giả mạo web bất kỳ với các máy đã tin CA. Chỉ root đọc được; sao lưu sang nơi an toàn (USB/két mật khẩu), **không** đưa lên git.
+>
+> Gia hạn: khoảng 2 năm sau (script in ngày hết hạn), chạy lại đúng lệnh trên. Máy trạm **không** phải cài lại gì.
+
+### Bước S3. Cài chứng chỉ gốc lên máy trạm
+
+Lấy file: trên máy trạm mở **http://ticket.sunivy.com/sunivy-root-ca.crt** (hoặc copy `/etc/ticketsystem/ca/root-ca.crt` từ máy chủ). Chỉ cài file **root-ca.crt**, không bao giờ copy file `.key`.
+
+#### Cách 1 – Toàn bộ máy Windows trong domain bằng GPO (khuyến nghị)
+
+Trên Domain Controller:
+1. Mở **Group Policy Management** → chuột phải domain (hoặc OU chứa máy tính) → *Create a GPO…* đặt tên `SunIvy Root CA` → *Edit*.
+2. Vào **Computer Configuration → Policies → Windows Settings → Security Settings → Public Key Policies → Trusted Root Certification Authorities**.
+3. Chuột phải → **Import…** → chọn `sunivy-root-ca.crt` → *Place all certificates in: Trusted Root Certification Authorities* → Finish.
+4. Máy trạm nhận sau khi khởi động lại hoặc chạy `gpupdate /force` (tối đa ~90 phút nếu không làm gì).
+
+Kiểm tra trên máy trạm: `certlm.msc` → *Trusted Root Certification Authorities → Certificates* có **SunIvy Internal Root CA**.
+
+(Cách thay thế trên DC: `certutil -dspublish -f sunivy-root-ca.crt RootCA` – công bố vào AD, mọi máy domain tự tin cậy.)
+
+Chrome, Edge trên Windows dùng kho chứng chỉ Windows nên chạy được ngay. Firefox xem mục Firefox bên dưới.
+
+#### Cách 2 – Cài tay từng máy
+
+**Windows** (PowerShell *Run as Administrator*):
+
+```powershell
+certutil -addstore -f Root "$env:USERPROFILE\Downloads\sunivy-root-ca.crt"
+```
+
+Hoặc bằng chuột: nhấp đúp file → *Install Certificate…* → **Local Machine** → *Place all certificates in the following store* → **Trusted Root Certification Authorities** → Finish.
+
+**macOS** (Terminal):
 
 ```bash
-sudo DOMAIN=ticket.sunivy.com DNS_API=manual bash /app/ticketsystem/deploy/ssl.sh
+sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ~/Downloads/sunivy-root-ca.crt
 ```
 
-Script in ra một bản ghi **TXT** (tên `_acme-challenge.ticket`, giá trị dạng `aBc123...`). Thêm bản ghi đó trên trang quản lý DNS, đợi 2–5 phút rồi bấm Enter. Chế độ này **không tự gia hạn**: cứ khoảng 60 ngày chạy lại lệnh trên (hoặc chuyển DNS của sunivy.com sang Cloudflare miễn phí để tự động hoàn toàn).
+Hoặc: nhấp đúp file → Keychain Access (keychain *System*) → nhấp đúp *SunIvy Internal Root CA* → *Trust* → **When using this certificate: Always Trust**.
 
-Script tự làm: cài `acme.sh`, xin chứng chỉ Let's Encrypt, cài vào `/etc/pki/tls`, cấu hình nginx HTTPS (http tự chuyển sang https), mở tường lửa 443, bật `COOKIE_SECURE=1`, khởi động lại dịch vụ.
+**Linux** – Rocky/RHEL/CentOS/Fedora:
 
-### Bước S3. Kiểm tra
+```bash
+sudo cp sunivy-root-ca.crt /etc/pki/ca-trust/source/anchors/ && sudo update-ca-trust
+```
 
-- Mở **https://ticket.sunivy.com** từ một máy trong LAN: có ổ khoá, không cảnh báo.
-- Xem hạn chứng chỉ: `sudo /root/.acme.sh/acme.sh --list`
-- Thử gia hạn: `sudo /root/.acme.sh/acme.sh --renew -d ticket.sunivy.com --ecc --force`
+Ubuntu/Debian:
+
+```bash
+sudo cp sunivy-root-ca.crt /usr/local/share/ca-certificates/sunivy-root-ca.crt && sudo update-ca-certificates
+```
+
+Chrome/Chromium trên Linux dùng kho riêng (NSS): `certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "SunIvy Root CA" -i sunivy-root-ca.crt` (cần gói `libnss3-tools` / `nss-tools`), hoặc *Settings → Privacy and security → Security → Manage certificates → Authorities → Import*.
+
+**iPhone/iPad**: mở link tải bằng Safari → *Settings → Profile Downloaded → Install* → sau đó *Settings → General → About → Certificate Trust Settings* → bật **SunIvy Internal Root CA**.
+**Android**: *Settings → Security → Encryption & credentials → Install a certificate → CA certificate* → chọn file.
+
+#### Firefox
+
+Firefox (bản 120 trở lên trên Windows/macOS) mặc định tự tin các CA đã cài vào hệ điều hành. Nếu vẫn cảnh báo:
+- Từng máy: `about:config` → `security.enterprise_roots.enabled` = `true`; hoặc *Settings → Privacy & Security → Certificates → View Certificates → Authorities → Import* → tích *Trust this CA to identify websites*.
+- Hàng loạt qua GPO: dùng mẫu ADMX của Firefox, bật **Certificates → Import Enterprise Roots** (hoặc tạo file `policies.json` trong thư mục cài Firefox `distribution\`):
+
+```json
+{ "policies": { "Certificates": { "ImportEnterpriseRoots": true } } }
+```
+
+### Bước S4. Kiểm tra
+
+- Từ máy trạm mở **https://ticket.sunivy.com**: có ổ khoá. Bấm ổ khoá → chứng chỉ do *SunIvy Internal Root CA* cấp.
+- Trên máy chủ: `echo | openssl s_client -connect ticket.sunivy.com:443 -servername ticket.sunivy.com -CAfile /etc/ticketsystem/ca/root-ca.crt 2>/dev/null | grep "Verify return"` → `0 (ok)`.
+- Vẫn cảnh báo? Kiểm tra: đã cài CA vào kho **Trusted Root** (không phải *Personal*), truy cập đúng tên `ticket.sunivy.com` (không phải IP khác), trình duyệt đã đóng/mở lại.
+
+### Phương án khác: Let's Encrypt (chỉ khi công ty quản lý được DNS công khai của sunivy.com)
+
+Nếu sunivy.com là tên miền công ty đã mua và quản trị được DNS public, có thể dùng `deploy/ssl.sh` (Let's Encrypt, xác thực bằng bản ghi TXT trên DNS public, bản ghi A vẫn chỉ để ở DNS nội bộ). Ưu điểm: không phải cài gì lên máy trạm. Xem chú thích đầu file `deploy/ssl.sh`.
 
 ## Vận hành hằng ngày
 

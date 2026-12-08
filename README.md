@@ -54,7 +54,7 @@ Xem **[docs/HUONG_DAN_CAI_DAT_ROCKY9.md](docs/HUONG_DAN_CAI_DAT_ROCKY9.md)** (th
 ```bash
 sudo git clone https://github.com/lehoatptit/ticket-su-co.git /app/ticketsystem   # Username: lehoatptit, Password: token GitHub (bước 2)
 sudo bash /app/ticketsystem/deploy/install.sh
-sudo DOMAIN=ticket.sunivy.com DNS_API=manual bash /app/ticketsystem/deploy/ssl.sh   # HTTPS miễn phí
+sudo DOMAIN=ticket.sunivy.com bash /app/ticketsystem/deploy/ssl-internal-ca.sh   # HTTPS bằng CA nội bộ, rồi cài CA gốc lên máy trạm
 ```
 
 ## Chạy thử trên máy cá nhân
