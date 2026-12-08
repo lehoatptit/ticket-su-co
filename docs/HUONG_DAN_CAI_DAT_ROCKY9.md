@@ -33,32 +33,53 @@ sudo timedatectl set-timezone Asia/Ho_Chi_Minh   # giờ trên web, SLA và sao 
 
 ## Bước 2. Lấy code từ GitHub (repo riêng tư)
 
-Repo `lehoatptit/ticket-su-co` đang để **private**, nên máy chủ cần quyền đọc. Cách an toàn nhất là **Deploy key** (khoá chỉ đọc, chỉ dùng cho repo này):
+Repo: **https://github.com/lehoatptit/ticket-su-co** (private), nên máy chủ cần quyền đọc.
+
+### Cách A – HTTPS + token (đơn giản, khuyến nghị)
+
+1. Trên GitHub (tài khoản lehoatptit) mở **https://github.com/settings/personal-access-tokens/new** để tạo *Fine-grained token*:
+   - *Token name*: `ticketsystem-server`, *Expiration*: tuỳ chọn (VD 1 năm).
+   - *Repository access*: **Only select repositories** → chọn `ticket-su-co`.
+   - *Permissions → Repository permissions → Contents*: **Read-only**.
+   - Bấm **Generate token**, copy chuỗi `github_pat_...` (chỉ hiện 1 lần).
+2. Trên máy chủ:
+
+```bash
+sudo mkdir -p /app
+sudo git clone https://github.com/lehoatptit/ticket-su-co.git /app/ticketsystem
+#   Username: lehoatptit
+#   Password: dán token github_pat_... (không phải mật khẩu GitHub)
+```
+
+Để lần sau `git pull` không phải nhập lại token:
+
+```bash
+cd /app/ticketsystem && sudo git config credential.helper store
+sudo git pull      # nhập token 1 lần, git lưu vào /root/.git-credentials (chỉ root đọc được)
+```
+
+> Nếu thư mục `/app/ticketsystem` đã tồn tại (VD đã `mkdir` trước), git clone vẫn chạy được khi thư mục **rỗng**. Nếu không rỗng: `sudo rmdir /app/ticketsystem` rồi clone lại.
+
+### Cách B – Deploy key SSH (không hết hạn)
 
 ```bash
 sudo ssh-keygen -t ed25519 -N "" -f /root/.ssh/ticketsystem_deploy -C "ticketsystem@$(hostname)"
 sudo cat /root/.ssh/ticketsystem_deploy.pub
 ```
 
-Copy dòng in ra, vào GitHub: **repo ticket-su-co → Settings → Deploy keys → Add deploy key**. Dán vào, **không** tích "Allow write access", bấm Add key.
-
-Khai báo khoá cho git rồi clone:
+Copy dòng in ra, vào **https://github.com/lehoatptit/ticket-su-co/settings/keys/new** → dán vào ô *Key*, **không** tích *Allow write access* → **Add key**. Sau đó **bắt buộc** khai báo khoá cho SSH (thiếu bước này sẽ gặp lỗi `Could not resolve hostname github-ticketsystem`):
 
 ```bash
-sudo tee -a /root/.ssh/config >/dev/null <<'EOF'
+sudo tee -a /root/.ssh/config >/dev/null <<'CFG'
 Host github-ticketsystem
     HostName github.com
     User git
     IdentityFile /root/.ssh/ticketsystem_deploy
     IdentitiesOnly yes
-EOF
+CFG
 sudo chmod 600 /root/.ssh/config
-
-sudo mkdir -p /app
 sudo git clone git@github-ticketsystem:lehoatptit/ticket-su-co.git /app/ticketsystem
 ```
-
-> Lần đầu git hỏi `Are you sure you want to continue connecting`, gõ `yes`.
 
 ## Bước 3. Chạy script cài đặt (tự động)
 
@@ -135,32 +156,49 @@ sudo firewall-cmd --permanent --add-service=http --add-service=https && sudo fir
 
 ---
 
-## Bật HTTPS (khuyến nghị khi dùng thật)
+## Bật HTTPS cho ticket.sunivy.com (SSL miễn phí, không cảnh báo đỏ trong mạng LAN)
 
-**Có tên miền public:** dùng Let's Encrypt.
+Dùng chứng chỉ **Let's Encrypt** (miễn phí, mọi trình duyệt tin cậy sẵn) xin bằng **xác thực DNS**: Let's Encrypt chỉ kiểm tra một bản ghi TXT trên DNS của `sunivy.com`, **không cần** mở máy chủ ra Internet. Chứng chỉ có hạn 90 ngày và được tự gia hạn.
+
+> Không dùng chứng chỉ tự ký (self-signed): trình duyệt luôn cảnh báo đỏ, trừ khi cài tay vào từng máy.
+
+### Bước S1. Cho các máy trong LAN tìm thấy ticket.sunivy.com
+
+Chọn **một** trong hai cách:
+
+- **Có DNS nội bộ** (Windows AD DNS, router, Pi-hole…): tạo bản ghi `A`: `ticket.sunivy.com → <IP LAN của máy chủ>` (VD `192.168.1.50`).
+- **Không có DNS nội bộ**: trên trang quản lý DNS của `sunivy.com` (nơi mua tên miền / Cloudflare…), tạo bản ghi `A`: tên `ticket`, giá trị `<IP LAN của máy chủ>`. Máy nào trong LAN cũng phân giải được ngay, người ngoài có biết IP nội bộ cũng không truy cập được. (Nếu dùng Cloudflare: để *DNS only*, đám mây màu xám.)
+
+Kiểm tra từ một máy tính trong LAN: `nslookup ticket.sunivy.com` phải ra IP máy chủ.
+
+> Một số router có chức năng chặn tên miền public trỏ về IP nội bộ (DNS rebinding protection). Nếu `nslookup` không ra IP, thêm ngoại lệ `sunivy.com` trên router hoặc dùng cách DNS nội bộ.
+
+### Bước S2. Xin chứng chỉ và bật HTTPS (1 lệnh)
+
+**Nếu DNS của sunivy.com ở Cloudflare (tự gia hạn hoàn toàn):** tạo API token tại https://dash.cloudflare.com/profile/api-tokens → *Create Token* → mẫu **Edit zone DNS** → *Zone Resources*: `sunivy.com`. Lấy *Zone ID* ở trang Overview của sunivy.com. Rồi chạy:
 
 ```bash
-sudo dnf install -y epel-release && sudo dnf install -y certbot python3-certbot-nginx
-sudo sed -i 's/server_name _;/server_name ticket.congty.vn;/' /etc/nginx/conf.d/ticketsystem.conf   # đổi tên miền
-sudo certbot --nginx -d ticket.congty.vn
+sudo DOMAIN=ticket.sunivy.com DNS_API=dns_cf CF_Token='token_vua_tao' CF_Zone_ID='zone_id' \
+     bash /app/ticketsystem/deploy/ssl.sh
 ```
 
-**Mạng nội bộ, chứng chỉ của công ty:** copy file `.crt`/`.key` vào `/etc/pki/tls/`, thêm vào khối `server` trong `/etc/nginx/conf.d/ticketsystem.conf`:
+**Nhà cung cấp DNS khác** có API (GoDaddy, AWS Route53, DigitalOcean, Azure, Google Cloud…): đổi `DNS_API` và biến tương ứng theo bảng https://github.com/acmesh-official/acme.sh/wiki/dnsapi. Ví dụ GoDaddy: `DNS_API=dns_gd GD_Key=... GD_Secret=...`.
 
-```nginx
-listen 443 ssl;
-ssl_certificate     /etc/pki/tls/certs/ticket.crt;
-ssl_certificate_key /etc/pki/tls/private/ticket.key;
-```
-
-Sau khi có HTTPS, bật cookie bảo mật rồi khởi động lại:
+**Nhà cung cấp không có API** (nhiều nhà đăng ký tên miền Việt Nam như Mắt Bão, PA, iNET…): dùng chế độ thủ công.
 
 ```bash
-sudo sed -i 's/^COOKIE_SECURE=.*/COOKIE_SECURE=1/' /etc/ticketsystem/ticketsystem.env
-sudo systemctl restart ticketsystem && sudo systemctl reload nginx
+sudo DOMAIN=ticket.sunivy.com DNS_API=manual bash /app/ticketsystem/deploy/ssl.sh
 ```
 
----
+Script in ra một bản ghi **TXT** (tên `_acme-challenge.ticket`, giá trị dạng `aBc123...`). Thêm bản ghi đó trên trang quản lý DNS, đợi 2–5 phút rồi bấm Enter. Chế độ này **không tự gia hạn**: cứ khoảng 60 ngày chạy lại lệnh trên (hoặc chuyển DNS của sunivy.com sang Cloudflare miễn phí để tự động hoàn toàn).
+
+Script tự làm: cài `acme.sh`, xin chứng chỉ Let's Encrypt, cài vào `/etc/pki/tls`, cấu hình nginx HTTPS (http tự chuyển sang https), mở tường lửa 443, bật `COOKIE_SECURE=1`, khởi động lại dịch vụ.
+
+### Bước S3. Kiểm tra
+
+- Mở **https://ticket.sunivy.com** từ một máy trong LAN: có ổ khoá, không cảnh báo.
+- Xem hạn chứng chỉ: `sudo /root/.acme.sh/acme.sh --list`
+- Thử gia hạn: `sudo /root/.acme.sh/acme.sh --renew -d ticket.sunivy.com --ecc --force`
 
 ## Vận hành hằng ngày
 

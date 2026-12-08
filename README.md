@@ -52,8 +52,9 @@ Web nội bộ để lưu thông tin ticket sự cố, tìm kiếm, lọc, và *
 Xem **[docs/HUONG_DAN_CAI_DAT_ROCKY9.md](docs/HUONG_DAN_CAI_DAT_ROCKY9.md)** (thư mục cài đặt `/app/ticketsystem`, systemd, nginx, SELinux, tường lửa, HTTPS, sao lưu tự động). Cài nhanh:
 
 ```bash
-sudo git clone git@github-ticketsystem:lehoatptit/ticket-su-co.git /app/ticketsystem   # cần tạo deploy key trước (bước 2 trong hướng dẫn)
+sudo git clone https://github.com/lehoatptit/ticket-su-co.git /app/ticketsystem   # Username: lehoatptit, Password: token GitHub (bước 2)
 sudo bash /app/ticketsystem/deploy/install.sh
+sudo DOMAIN=ticket.sunivy.com DNS_API=manual bash /app/ticketsystem/deploy/ssl.sh   # HTTPS miễn phí
 ```
 
 ## Chạy thử trên máy cá nhân
