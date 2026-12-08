@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập · SunIvy Ticket Management System</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2322c3cd'/><stop offset='1' stop-color='%230a6670'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><text x='16' y='21' font-size='13' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>SI</text></svg>">
+  <link rel="stylesheet" href="/static/app.css">
+  <script>(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark";}catch(e){}})();</script>
+  <style>
+    body{min-height:100vh}
+    .lg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(380px,.9fr);min-height:100vh}
+    .lg-side{position:relative;overflow:hidden;background:radial-gradient(900px 500px at 10% 0%,rgba(34,195,205,.28),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(37,125,224,.25),transparent 60%),linear-gradient(160deg,#0b1626,#0a1424 60%,#08101d);color:#c9d4e3;padding:48px 56px;display:flex;flex-direction:column}
+    .lg-side::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse at 30% 30%,#000 30%,transparent 75%)}
+    .lg-brand{display:flex;align-items:center;gap:12px;position:relative}
+    .lg-brand b{color:#fff;font-size:16px;font-weight:650}
+    .lg-brand small{display:block;color:#7f8ea6;font-size:12px}
+    .lg-hero{margin:auto 0;position:relative;max-width:520px}
+    .lg-hero h1{color:#fff;font-size:34px;line-height:1.2;letter-spacing:-.025em;margin:0 0 14px;font-weight:720}
+    .lg-hero h1 span{background:linear-gradient(90deg,#4fd8e0,#5aa7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lg-hero p{font-size:15px;line-height:1.6;color:#9fb0c6;margin:0 0 28px}
+    .lg-feat{display:grid;gap:12px}
+    .lg-feat>div{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);backdrop-filter:blur(4px);animation:viewIn .6s var(--ease) both}
+    .lg-feat>div:nth-child(2){animation-delay:.08s}.lg-feat>div:nth-child(3){animation-delay:.16s}
+    .lg-feat i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(34,195,205,.14);color:#4fd8e0;flex:none;font-style:normal}
+    .lg-feat b{color:#fff;font-weight:600;display:block;font-size:13.5px}
+    .lg-feat span{font-size:12.5px;color:#8b9bb2}
+    .lg-foot{position:relative;font-size:12px;color:#5e6f88}
+    .lg-main{display:grid;place-items:center;padding:32px;background:var(--bg) var(--bg-grad)}
+    .lg-card{width:min(400px,100%);animation:modalIn .45s var(--spring)}
+    .lg-card h2{margin:0 0 6px;font-size:24px;letter-spacing:-.02em}
+    .lg-card>p{margin:0 0 26px;color:var(--text-3)}
+    .lg-f{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+    .lg-f label{font-size:13px;font-weight:600;color:var(--text-2)}
+    .lg-in{position:relative}
+    .lg-in .input{height:44px;padding-left:40px;font-size:14.5px;width:100%}
+    .lg-in>svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text-3)}
+    .lg-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;background:none;color:var(--text-3);cursor:pointer;border-radius:8px;display:grid;place-items:center}
+    .lg-eye:hover{background:var(--surface-3);color:var(--text)}
+    .lg-row{display:flex;justify-content:space-between;align-items:center;margin:4px 0 22px;font-size:13px;color:var(--text-2)}
+    .lg-row label{display:flex;gap:8px;align-items:center;cursor:pointer}
+    .lg-row input{accent-color:var(--primary);width:16px;height:16px}
+    .lg-btn{width:100%;height:46px;font-size:15px;justify-content:center}
+    .lg-err{display:none;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:var(--crit-bg);color:var(--crit);font-size:13px;font-weight:550;margin-bottom:16px}
+    .lg-err.show{display:flex;animation:shake .4s}
+    @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+    .spin{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite;display:none}
+    .loading .spin{display:inline-block}.loading .lbl{opacity:.8}
+    .lg-note{margin-top:22px;font-size:12px;color:var(--text-3);text-align:center}
+    svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    @media (max-width:900px){.lg{grid-template-columns:1fr}.lg-side{display:none}}
+  </style>
+</head>
+<body>
+<div class="lg">
+  <aside class="lg-side">
+    <div class="lg-brand"><div class="brand-mark">SI</div><div><b>SunIvy Ticket Management System</b><small>Quản lý yêu cầu hỗ trợ &amp; SLA</small></div></div>
+    <div class="lg-hero">
+      <h1>Theo dõi sự cố,<br><span>kiểm soát SLA</span> theo thời gian thực</h1>
+      <p>Tiếp nhận, xử lý và báo cáo ticket hỗ trợ, sự cố, bảo trì nâng cấp trên một màn hình. Xuất Excel đúng template chỉ với một cú bấm.</p>
+      <div class="lg-feat">
+        <div><i><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></i><div><b>Dashboard monitor</b><span>Trạng thái ticket, tỷ lệ đạt / không đạt SLA</span></div></div>
+        <div><i><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><div><b>Tự tính thời gian xử lý</b><span>Phút, quy đổi ra ngày / giờ / phút, chấm SLA tự động</span></div></div>
+        <div><i><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></i><div><b>Template Excel linh hoạt</b><span>Thêm, ẩn, sắp xếp cột ngay trên web</span></div></div>
+      </div>
+    </div>
+    <div class="lg-foot">© SunIvy Ticket Management System</div>
+  </aside>
+  <main class="lg-main">
+    <form class="lg-card" id="f" autocomplete="on">
+      <div class="brand-mark" style="margin-bottom:22px;width:44px;height:44px;font-size:15px">SI</div>
+      <h2>Đăng nhập</h2>
+      <p>Chào mừng đến <b>SunIvy Ticket Management System</b>. Vui lòng đăng nhập để tiếp tục.</p>
+      <div class="lg-err" id="err"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/></svg><span id="errT"></span></div>
+      <div class="lg-f"><label for="u">Tên đăng nhập</label>
+        <div class="lg-in"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/></svg><input class="input" id="u" name="username" autocomplete="username" required autofocus placeholder="Nhập tên đăng nhập"></div></div>
+      <div class="lg-f"><label for="p">Mật khẩu</label>
+        <div class="lg-in"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input class="input" id="p" name="password" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu">
+          <button type="button" class="lg-eye" id="eye" title="Hiện / ẩn mật khẩu"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+      <div class="lg-row"><label><input type="checkbox" id="r" checked>Ghi nhớ đăng nhập 7 ngày</label><span id="caps" class="muted small" hidden>Caps Lock đang bật</span></div>
+      <button class="btn btn-primary lg-btn" id="b"><span class="spin"></span><span class="lbl">Đăng nhập</span></button>
+      <div class="lg-note">Quên mật khẩu? Liên hệ quản trị viên hệ thống để được cấp lại.</div>
+    </form>
+  </main>
+</div>
+<script>
+const f = document.getElementById("f"), b = document.getElementById("b"), err = document.getElementById("err");
+document.getElementById("eye").onclick = () => { const p = document.getElementById("p"); p.type = p.type === "password" ? "text" : "password"; p.focus(); };
+document.getElementById("p").addEventListener("keyup", e => { document.getElementById("caps").hidden = !(e.getModifierState && e.getModifierState("CapsLock")); });
+f.onsubmit = async e => {
+  e.preventDefault();
+  err.classList.remove("show"); b.classList.add("loading"); b.disabled = true;
+  try {
+    const res = await fetch("/login", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
+      body: JSON.stringify({ username: f.username.value.trim(), password: f.password.value, remember: document.getElementById("r").checked }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error || "Không đăng nhập được");
+    b.querySelector(".lbl").textContent = "Đang vào hệ thống…";
+    location.href = "/";
+  } catch (x) {
+    document.getElementById("errT").textContent = x.message;
+    void err.offsetWidth; err.classList.add("show");
+    f.password.select();
+    b.classList.remove("loading"); b.disabled = false;
+  }
+};
+</script>
+</body>
+</html>

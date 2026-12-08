@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SunIvy Ticket Management System</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2322c3cd'/><stop offset='1' stop-color='%230a6670'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><text x='16' y='21' font-size='13' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>SI</text></svg>">
+  <link rel="preload" href="/static/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/app.css">
+  <script>
+    // áp dụng theme / sidebar trước khi vẽ để tránh nháy
+    (function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark";}catch(e){}})();
+  </script>
+</head>
+<body>
+<script>try{if(localStorage.getItem("collapsed")==="1")document.body.classList.add("collapsed")}catch(e){}</script>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">SI</div>
+      <div class="brand-text">
+        <div class="brand-title">SunIvy</div>
+        <div class="brand-sub">Ticket Management System</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidebar-foot">
+      <button class="side-btn" id="btnExportAll" title="Xuất toàn bộ Excel"><span data-icon="download"></span><span>Xuất toàn bộ Excel</span></button>
+      <button class="side-btn" id="btnTheme" title="Đổi giao diện sáng / tối"><span data-icon="moon"></span><span id="themeLabel">Giao diện tối</span></button>
+      <button class="side-btn desktop-only" id="btnCollapse" title="Thu gọn menu"><span data-icon="sidebar"></span><span>Thu gọn menu</span></button>
+      <div class="side-user" id="userCard"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar" id="topbar">
+      <button class="icon-btn mobile-only" id="btnMenu" aria-label="Menu"><span data-icon="menu"></span></button>
+      <div>
+        <div class="crumb" id="crumb">Tổng quan</div>
+        <h1 class="page-title" id="pageTitle">Tổng quan</h1>
+      </div>
+      <span class="sync-pill" id="syncPill" title="Đang kết nối…"><i></i><span>Trực tuyến</span></span>
+      <button class="cmdk-trigger" id="btnCmdk"><span data-icon="search"></span><span>Tìm nhanh…</span><kbd>Ctrl K</kbd></button>
+      <div class="topbar-actions" id="topActions"></div>
+    </header>
+    <section class="content" id="view"></section>
+  </main>
+</div>
+
+<!-- Drawer form -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="ico" id="drawerIco"></div>
+    <div class="grow">
+      <div class="crumb" id="drawerCrumb"></div>
+      <h2 id="drawerTitle">Thêm ticket</h2>
+    </div>
+    <button class="icon-btn ghost" id="drawerClose" aria-label="Đóng" title="Đóng (Esc)"><span data-icon="x"></span></button>
+  </div>
+  <nav class="drawer-tabs" id="drawerTabs"></nav>
+  <form class="drawer-body" id="ticketForm" autocomplete="off"></form>
+  <div class="drawer-foot">
+    <div class="muted small save-state" id="drawerMeta"></div>
+    <div class="row-gap">
+      <button class="btn btn-danger-ghost hidden" id="btnDeleteOne" type="button"><span data-icon="trash"></span>Xoá</button>
+      <button class="btn btn-secondary" id="btnCancel" type="button">Huỷ</button>
+      <button class="btn btn-primary" id="btnSave" type="button"><span data-icon="check"></span>Lưu <kbd>Ctrl S</kbd></button>
+    </div>
+  </div>
+</aside>
+
+<!-- Modal -->
+<div class="modal-backdrop hidden" id="modal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-ico" id="modalIco"></div>
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody" class="modal-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" id="modalCancel">Huỷ</button>
+      <button class="btn btn-primary" id="modalOk">Đồng ý</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="tip" id="tip"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

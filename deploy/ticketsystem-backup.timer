@@ -1,0 +1,10 @@
+# /etc/systemd/system/ticketsystem-backup.timer – chạy sao lưu lúc 01:30 mỗi ngày
+[Unit]
+Description=Sao luu database SunIvy Ticket hang ngay
+
+[Timer]
+OnCalendar=*-*-* 01:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

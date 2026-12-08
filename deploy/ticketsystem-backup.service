@@ -1,0 +1,10 @@
+# /etc/systemd/system/ticketsystem-backup.service
+[Unit]
+Description=Sao luu database SunIvy Ticket
+
+[Service]
+Type=oneshot
+User=ticket
+Group=ticket
+EnvironmentFile=/etc/ticketsystem/ticketsystem.env
+ExecStart=/app/ticketsystem/deploy/backup.sh

@@ -1,0 +1,25 @@
+# /etc/systemd/system/ticketsystem.service
+[Unit]
+Description=SunIvy Ticket Management System
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ticket
+Group=ticket
+WorkingDirectory=/app/ticketsystem
+EnvironmentFile=/etc/ticketsystem/ticketsystem.env
+ExecStart=/app/ticketsystem/venv/bin/gunicorn --preload --workers 2 --threads 4 \
+          --bind ${BIND} --timeout 120 --no-control-socket --access-logfile - --error-logfile - app:app
+Restart=always
+RestartSec=5
+# Bảo vệ hệ thống: chỉ được ghi vào thư mục dữ liệu và sao lưu
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/app/ticketsystem/data /app/ticketsystem/backups
+
+[Install]
+WantedBy=multi-user.target
